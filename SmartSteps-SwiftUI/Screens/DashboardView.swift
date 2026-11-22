@@ -43,26 +43,8 @@ struct DashboardView: View {
 
                     StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
 
-                    VStack(alignment: .leading) {
-                        VStack(alignment: .leading) {
-                            Label("Averages", systemImage: "calendar")
-                                .font(.title3.bold())
-                                .foregroundStyle(.mint)
+                    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: HealthMetric.mockData))
 
-                            Text("Last 28 Days")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }.foregroundStyle(.tertiary)
-
-                        Spacer()
-                            .padding(.bottom, 12)
-
-                        RoundedRectangle(cornerRadius: 12)
-                            .foregroundStyle(.secondary)
-                            .frame(height: 250)
-                    }
-                    .padding()
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
                 }
             }
             .padding()
