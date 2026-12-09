@@ -12,7 +12,7 @@ struct HealthMetric: Identifiable{
     let date: Date
     let value: Double
 
-    static var mockData: [HealthMetric] {
+    static var mockStepData: [HealthMetric] {
         var array: [HealthMetric] = []
 
         for i in 0..<28{

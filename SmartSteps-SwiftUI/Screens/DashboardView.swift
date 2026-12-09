@@ -43,7 +43,7 @@ struct DashboardView: View {
 
                     StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
 
-                    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: HealthMetric.mockData))
+                    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: HealthMetric.mockStepData))
 
                 }
             }
