@@ -37,7 +37,6 @@ struct HealthDataListView: View {
     var addDataView: some View {
         NavigationStack {
             Form {
-                // DatePicker(selection: $addDataDate, displayedComponents: .date, label: "Date")
                 DatePicker("Date", selection: $addDataDate, displayedComponents: .date)
 
                 HStack {
