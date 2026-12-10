@@ -14,7 +14,7 @@ import HealthKit
     let healthDataTypes: Set = [HKQuantityType(.stepCount), HKQuantityType(.bodyMass)]
 
     var stepData: [HealthMetric] = []
-    var distanceData: [HealthMetric] = []
+    var weightData: [HealthMetric] = []
 
     func getStepCount() async {
         let calendar = Calendar.current
@@ -62,11 +62,11 @@ import HealthKit
                                                                   intervalComponents: .init(day: 1))
 
         do {
-            let distanceStatisticsCollection = try await weightQuery.result(for: store)
+            let weightStatisticsCollection = try await weightQuery.result(for: store)
 
-            distanceData = distanceStatisticsCollection.statistics().map({ distanceStatistic in
-                let distance = distanceStatistic.sumQuantity()?.doubleValue(for: .mile()) ?? 0
-                return HealthMetric(date: distanceStatistic.startDate, value: distance)
+                weightData = weightStatisticsCollection.statistics().map({ weightStatistic in
+                let weight = weightStatistic.sumQuantity()?.doubleValue(for: .mile()) ?? 0
+                return HealthMetric(date: weightStatistic.startDate, value: weight)
             })
         } catch{
 
