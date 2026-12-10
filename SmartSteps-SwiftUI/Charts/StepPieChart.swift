@@ -35,15 +35,13 @@ struct StepPieChart: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }.foregroundStyle(.tertiary)
-            //Spacer()
                 .padding(.bottom, 12)
 
             Chart{
                 ForEach(chartData) { weekday in
-                    //SectorMark(angle: .value("Avg Steps", weekday.value))
                     SectorMark(angle: .value("Average Steps", weekday.value),
                                innerRadius: .ratio(0.65),
-                               outerRadius: selectedWeekDay?.date.weekdayInt == weekday.date.weekdayInt ? 140: 110,
+                               outerRadius: selectedWeekDay?.date.weekdayInt == weekday.date.weekdayInt ? 140 : 110,
                                angularInset: 1)
                     .foregroundStyle(.mint)
                     .cornerRadius(4)
@@ -60,7 +58,7 @@ struct StepPieChart: View {
                             VStack{
                                 Text(selectedWeekDay.date.weekdayTitle)
                                     .font(.title3.bold())
-                                    .animation(.none)
+                                    .animation(nil, value: selectedWeekDay.date)
                                 Text(selectedWeekDay.value, format: .number.precision(.fractionLength(0)))
                                     .fontWeight(.medium)
                                     .foregroundStyle(.secondary)
@@ -74,9 +72,6 @@ struct StepPieChart: View {
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
-        .onChange(of: rawSelectedValue) { oldValue, newValue in
-            print(selectedWeekDay?.date.weekdayTitle)
-        }
     }
 }
 

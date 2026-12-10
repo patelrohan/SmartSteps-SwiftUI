@@ -28,7 +28,6 @@ struct StepBarChart: View {
         }
     }
 
-
     var body: some View {
 
         VStack {
@@ -42,9 +41,7 @@ struct StepBarChart: View {
                         Text("Avg: \(Int(avgStepCount)) steps")
                             .font(.caption)
                     }
-
                     Spacer()
-
                     Image(systemName: "chevron.right")
                 }
             }
@@ -52,7 +49,6 @@ struct StepBarChart: View {
             .padding(.bottom, 12)
 
             Chart{
-
                 if let selectedHealthMetric {
                     RuleMark(x: .value("Selected Metric", selectedHealthMetric.date))
                         .offset(y: -10)
@@ -61,10 +57,8 @@ struct StepBarChart: View {
                                     spacing: 0,
                                     overflowResolution: .init(x: .fit(to: .chart),
                                                               y: .disabled)) {
-
                             annotationView
                         }
-
                 }
 
                 RuleMark(y: .value("Avg", avgStepCount))
@@ -100,7 +94,6 @@ struct StepBarChart: View {
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
-        
     }
 
     var annotationView: some View {

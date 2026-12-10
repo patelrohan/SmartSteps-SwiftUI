@@ -13,7 +13,7 @@ struct HealthKitPermissionView: View {
     @Environment(HealthKitManager.self) private var hkManager
     @Environment(\.dismiss) private var dismiss
 
-    @State private var isShowingHalthKitPermission = false
+    @State private var isShowingHealthKitPermission = false
 
     @Binding var hasSeenHealthKitPermissionView: Bool
 
@@ -39,7 +39,7 @@ struct HealthKitPermissionView: View {
             }.padding(30)
 
             Button("Connect Apple Health"){
-                isShowingHalthKitPermission = true
+                isShowingHealthKitPermission = true
             }
             .buttonStyle(.glassProminent)
             .tint(.pink)
@@ -51,7 +51,7 @@ struct HealthKitPermissionView: View {
         .healthDataAccessRequest(store: hkManager.store,
                                  shareTypes: hkManager.healthDataTypes,
                                  readTypes: hkManager.healthDataTypes,
-                                 trigger: isShowingHalthKitPermission) { result in
+                                 trigger: isShowingHealthKitPermission) { result in
             switch result{
             case .success(let success):
                 dismiss()

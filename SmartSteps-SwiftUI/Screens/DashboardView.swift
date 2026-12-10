@@ -1,5 +1,4 @@
 import SwiftUI
-import Playgrounds
 import Charts
 
 enum HealthMetricContext: CaseIterable, Identifiable {
@@ -42,17 +41,16 @@ struct DashboardView: View {
                     }.pickerStyle(.segmented)
 
                     StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
-
-                    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: HealthMetric.mockStepData))
-
+                    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
                 }
             }
             .padding()
             .task {
                 await hkManager.getStepCount()
-                ChartMath.avgWeekdayStepsCount(for: hkManager.stepData)
+                #if DEBUG
+                // await hkManager.addMockData()
+                #endif
                 isShowingPermissionScreen = !hasSeenPermissionScreen
-                //await hkManager.addMockData()
             }
             .navigationTitle("Dashboard")
             .navigationDestination(for: HealthMetricContext.self) { metric in
@@ -63,7 +61,6 @@ struct DashboardView: View {
             } content: {
                 HealthKitPermissionView(hasSeenHealthKitPermissionView: $hasSeenPermissionScreen)
             }
-
         }
         .tint(isSteps ? .mint : .indigo)
     }
@@ -72,8 +69,4 @@ struct DashboardView: View {
 #Preview {
     DashboardView()
         .environment(HealthKitManager())
-}
-
-#Playground {
-    _ = 1 + 2
 }
