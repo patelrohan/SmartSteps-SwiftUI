@@ -65,7 +65,7 @@ import HealthKit
             let weightStatisticsCollection = try await weightQuery.result(for: store)
 
                 weightData = weightStatisticsCollection.statistics().map({ weightStatistic in
-                let weight = weightStatistic.sumQuantity()?.doubleValue(for: .mile()) ?? 0
+                let weight = weightStatistic.mostRecentQuantity()?.doubleValue(for: .pound()) ?? 0
                 return HealthMetric(date: weightStatistic.startDate, value: weight)
             })
         } catch{

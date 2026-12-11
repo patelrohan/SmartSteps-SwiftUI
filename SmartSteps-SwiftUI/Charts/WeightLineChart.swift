@@ -10,10 +10,26 @@ import Charts
 
 struct WeightLineChart: View {
 
+    @State var selectedRawDate: Date?
+
     var selectedStat: HealthMetricContext
     var chartData: [HealthMetric]
+
     var minValue: Double {
         chartData.map{$0.value}.min() ?? 0
+    }
+
+    var selectedHealthMetric: HealthMetric? {
+        guard let selectedRawDate else { return nil }
+        return chartData.first {
+            Calendar.current.isDate(selectedRawDate, inSameDayAs: $0.date)
+        }
+    }
+
+    var avgWeight: Double {
+        guard !chartData.isEmpty else { return 0}
+        return chartData.map{$0.value}
+            .reduce(0){ $0 + $1 } / Double(chartData.count)
     }
 
     var body: some View {
@@ -21,11 +37,11 @@ struct WeightLineChart: View {
             NavigationLink(value: selectedStat) {
                 HStack{
                     VStack(alignment: .leading) {
-                        Label("Weight", systemImage: "figure.walk")
+                        Label("Weight", systemImage: "figure")
                             .font(.title3)
                             .bold()
                             .foregroundStyle(.indigo)
-                        Text("Avg: 165lbs")
+                        Text("Avg: \(avgWeight, format: .number.precision(.fractionLength(0...1))) lbs")
                             .font(.caption)
                     }
                 }
@@ -35,6 +51,19 @@ struct WeightLineChart: View {
             .padding(.bottom,12)
 
             Chart{
+
+                if let selectedHealthMetric{
+                    RuleMark(x: .value("Selected Weight", selectedHealthMetric.date, unit: .day))
+                        .foregroundStyle(Color.secondary.opacity(0.3))
+                        .offset(y: -10)
+                        .annotation(position: .top,
+                                    //alignment: .center,
+                                    spacing: 0,
+                                    overflowResolution: .init(x: .fit(to: .chart), y: .disabled)){
+                            annotationView
+                        }
+
+                }
 
                 RuleMark(y: .value("Goal", 155))
                     .foregroundStyle(.indigo)
@@ -55,6 +84,8 @@ struct WeightLineChart: View {
             }
             .frame(height: 150)
 
+            .chartXSelection(value: $selectedRawDate)
+
             .chartYScale(domain: .automatic(includesZero: false))
 
             .chartXAxis{
@@ -74,6 +105,24 @@ struct WeightLineChart: View {
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+    }
+
+    var annotationView: some View {
+        VStack(alignment: .leading) {
+            Text(selectedHealthMetric?.date ?? .now, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day() )
+                .font(.caption)
+
+
+            Text(selectedHealthMetric?.value ?? 0, format: .number.precision(.fractionLength(1)))
+                .bold()
+                .foregroundStyle(.indigo)
+        }
+        .padding(10)
+        .background {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Color(.secondarySystemBackground))
+                .shadow(color: .secondary.opacity(0.3), radius: 2, x: 1, y: 1)
+        }
     }
 }
 

@@ -40,13 +40,19 @@ struct DashboardView: View {
                         }
                     }.pickerStyle(.segmented)
 
-                    StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
-                    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
+                    switch selectedStat {
+                    case .steps:
+                        StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
+                        StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
+                    case .weight:
+                        WeightLineChart(selectedStat: selectedStat, chartData: hkManager.weightData)
+                    }
                 }
             }
             .padding()
             .task {
                 await hkManager.getStepCount()
+                await hkManager.getWeightData()
                 #if DEBUG
                 // await hkManager.addMockData()
                 #endif
