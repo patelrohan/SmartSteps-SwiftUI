@@ -25,4 +25,31 @@ struct ChartMath{
         }
         return weekdayChartData
     }
+
+    static func avgDailyWeightDiff(for weights: [HealthMetric]) -> [WeekdayChartData] {
+
+        var diffValues: [(date: Date, value: Double)] = []
+        var weekdayChartData: [WeekdayChartData] = []
+
+        for i in 1..<weights.count{
+
+            let date = weights[i].date
+            let diff = weights[i].value - weights[i-1].value
+            diffValues.append((date: date, value: diff))
+        }
+
+        let sortedByWeekday = diffValues.sorted { $0.date.weekdayInt < $1.date.weekdayInt }
+        let weekdayArray = sortedByWeekday.chunked { $0.date.weekdayInt == $1.date.weekdayInt }
+
+        for array in weekdayArray {
+            guard let firstValue = array.first else { continue }
+
+            let totalWeight = array.reduce(0) { $0 + $1.value }
+            let avgWeightDifference = totalWeight/Double(array.count)
+
+            weekdayChartData.append(.init(date: firstValue.date, value: avgWeightDifference))
+        }
+        print(weekdayChartData)
+        return weekdayChartData
+    }
 }
