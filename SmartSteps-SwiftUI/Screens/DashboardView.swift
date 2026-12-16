@@ -46,6 +46,7 @@ struct DashboardView: View {
                         StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
                     case .weight:
                         WeightLineChart(selectedStat: selectedStat, chartData: hkManager.weightData)
+                        WeightDiffBarChart(weightDiffData: ChartMath.avgDailyWeightDiff(for: hkManager.weightDataForDifferentials))
                     }
                 }
             }
@@ -53,6 +54,7 @@ struct DashboardView: View {
             .task {
                 await hkManager.getStepCount()
                 await hkManager.getWeightData()
+                await hkManager.getWeightDataForDifferentials()
                 #if DEBUG
                 // await hkManager.addMockData()
                 #endif
