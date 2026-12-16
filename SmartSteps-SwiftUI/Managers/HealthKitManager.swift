@@ -14,7 +14,8 @@ import HealthKit
     let healthDataTypes: Set = [HKQuantityType(.stepCount), HKQuantityType(.bodyMass)]
 
     var stepData: [HealthMetric] = []
-    var distanceData: [HealthMetric] = []
+    var weightData: [HealthMetric] = []
+    var weightDataForDifferentials: [HealthMetric] = []
 
     func getStepCount() async {
         let calendar = Calendar.current
@@ -25,8 +26,8 @@ import HealthKit
         let queryPredicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate)
         let samplePredicate = HKSamplePredicate.quantitySample(type: HKQuantityType(.stepCount), predicate: queryPredicate)
         let sumOfStepsQuery = HKStatisticsCollectionQueryDescriptor(predicate: samplePredicate,
-                                                               options: .cumulativeSum, anchorDate: endDate,
-                                                               intervalComponents: .init(day: 1))
+                                                                    options: .cumulativeSum, anchorDate: endDate,
+                                                                    intervalComponents: .init(day: 1))
 
         do {
             let stepStatisticsCollection = try await sumOfStepsQuery.result(for: store)
@@ -57,16 +58,41 @@ import HealthKit
         let queryPredicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate)
         let samplePredicate = HKSamplePredicate.quantitySample(type: HKQuantityType(.bodyMass), predicate: queryPredicate)
         let weightQuery = HKStatisticsCollectionQueryDescriptor(predicate: samplePredicate,
-                                                                  options: .mostRecent,
-                                                                  anchorDate: endDate,
-                                                                  intervalComponents: .init(day: 1))
+                                                                options: .mostRecent,
+                                                                anchorDate: endDate,
+                                                                intervalComponents: .init(day: 1))
 
         do {
-            let distanceStatisticsCollection = try await weightQuery.result(for: store)
+            let weightStatisticsCollection = try await weightQuery.result(for: store)
 
-            distanceData = distanceStatisticsCollection.statistics().map({ distanceStatistic in
-                let distance = distanceStatistic.sumQuantity()?.doubleValue(for: .mile()) ?? 0
-                return HealthMetric(date: distanceStatistic.startDate, value: distance)
+            weightData = weightStatisticsCollection.statistics().map({ weightStatistic in
+                let weight = weightStatistic.mostRecentQuantity()?.doubleValue(for: .pound()) ?? 0
+                return HealthMetric(date: weightStatistic.startDate, value: weight)
+            })
+        } catch{
+
+        }
+    }
+
+    func getWeightDataForDifferentials() async {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let endDate = calendar.date(byAdding: .day, value: 1, to: today)!
+        let startDate = calendar.date(byAdding: .day, value: -29, to: endDate)
+
+        let queryPredicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate)
+        let samplePredicate = HKSamplePredicate.quantitySample(type: HKQuantityType(.bodyMass), predicate: queryPredicate)
+        let weightQuery = HKStatisticsCollectionQueryDescriptor(predicate: samplePredicate,
+                                                                options: .mostRecent,
+                                                                anchorDate: endDate,
+                                                                intervalComponents: .init(day: 1))
+
+        do {
+            let weightStatisticsCollection = try await weightQuery.result(for: store)
+
+            weightDataForDifferentials = weightStatisticsCollection.statistics().map({ weightStatistic in
+                let weight = weightStatistic.mostRecentQuantity()?.doubleValue(for: .pound()) ?? 0
+                return HealthMetric(date: weightStatistic.startDate, value: weight)
             })
         } catch{
 

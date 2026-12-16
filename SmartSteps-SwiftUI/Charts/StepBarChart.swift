@@ -116,5 +116,5 @@ struct StepBarChart: View {
 }
 
 #Preview {
-    StepBarChart(selectedStat: .steps, stepData: HealthMetric.mockStepData)
+    StepBarChart(selectedStat: .steps, stepData: MockData.mockStepData)
 }

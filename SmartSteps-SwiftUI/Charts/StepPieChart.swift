@@ -76,5 +76,5 @@ struct StepPieChart: View {
 }
 
 #Preview {
-    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: HealthMetric.mockStepData))
+    StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: MockData.mockStepData))
 }
