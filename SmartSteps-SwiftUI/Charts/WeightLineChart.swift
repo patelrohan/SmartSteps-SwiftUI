@@ -10,7 +10,7 @@ import Charts
 
 struct WeightLineChart: View {
 
-    @State var selectedRawDate: Date?
+    @State private var selectedRawDate: Date?
 
     var selectedStat: HealthMetricContext
     var chartData: [HealthMetric]
@@ -57,7 +57,6 @@ struct WeightLineChart: View {
                         .foregroundStyle(Color.secondary.opacity(0.3))
                         .offset(y: -10)
                         .annotation(position: .top,
-                                    //alignment: .center,
                                     spacing: 0,
                                     overflowResolution: .init(x: .fit(to: .chart), y: .disabled)){
                             annotationView
@@ -111,7 +110,6 @@ struct WeightLineChart: View {
         VStack(alignment: .leading) {
             Text(selectedHealthMetric?.date ?? .now, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day() )
                 .font(.caption)
-
 
             Text(selectedHealthMetric?.value ?? 0, format: .number.precision(.fractionLength(1)))
                 .bold()
