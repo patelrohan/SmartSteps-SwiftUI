@@ -9,18 +9,24 @@ import SwiftUI
 
 struct HealthDataListView: View {
 
-    var metric: HealthMetricContext
+    @Environment(HealthKitManager.self) private var hkManager
 
     @State private var isShowingAddData = false
     @State private var addDataDate = Date.now
     @State private var valueToAdd: String = ""
 
+    var metric: HealthMetricContext
+
+    var listData: [HealthMetric] {
+        metric == .steps ? hkManager.stepData : hkManager.weightData
+    }
+
     var body: some View {
-        List(0..<25) { _ in
+        List(listData.reversed()) { data in
             HStack {
-                Text(Date(), format: .dateTime.month().day().year())
+                Text(data.date, format: .dateTime.month().day().year())
                 Spacer()
-                Text(10000, format: .number.precision(.fractionLength(metric == .steps ? 0 : 2)))
+                Text(data.value, format: .number.precision(.fractionLength(metric == .steps ? 0 : 2)))
             }
         }
         .navigationTitle(metric.title)
@@ -52,7 +58,19 @@ struct HealthDataListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add Data") {
-                        // Add action later
+                        Task{
+                            if metric == .steps{
+                                await hkManager.addStepsData(for: addDataDate, value: Double(valueToAdd)!)
+                                await hkManager.getStepCount()
+                                isShowingAddData = false
+                            }
+                            else{
+                                await hkManager.addWeightData(for: addDataDate, value: Double(valueToAdd)!)
+                                await hkManager.getWeightData()
+                                await hkManager.getWeightDataForDifferentials()
+                                isShowingAddData = false
+                            }
+                        }
                     }
                 }
 
@@ -69,5 +87,5 @@ struct HealthDataListView: View {
 #Preview {
     NavigationStack {
         HealthDataListView(metric: .weight)
-    }
+    }.environment(HealthKitManager())
 }
