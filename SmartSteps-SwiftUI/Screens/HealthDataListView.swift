@@ -14,6 +14,8 @@ struct HealthDataListView: View {
     @State private var isShowingAddData = false
     @State private var addDataDate = Date.now
     @State private var valueToAdd: String = ""
+    @State private var isShowingAlert = false
+    @State private var setHKDataError: SSError = .unableToCompleteRequest
 
     var metric: HealthMetricContext
 
@@ -55,6 +57,19 @@ struct HealthDataListView: View {
                 }
             }
             .navigationTitle(metric.title)
+            .alert(isPresented: $isShowingAlert, error: setHKDataError) { setError in
+                switch setError {
+                case .authNotDetermined, .noData, .unableToCompleteRequest:
+                    EmptyView()
+                case .sharingDenied(let quantityType):
+                    Button("Settings") {
+                        UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
+            } message: { setError in
+                Text(setHKDataError.failureReason)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add Data") {
@@ -66,9 +81,11 @@ struct HealthDataListView: View {
                                     try await hkManager.getStepCount()
                                     isShowingAddData = false
                                 } catch SSError.sharingDenied(let quantityType){
-                                    print("❌ Sharing denied for \(quantityType)")
+                                    setHKDataError = .sharingDenied(quantityType: quantityType)
+                                    isShowingAlert = true
                                 } catch {
-                                    print("❌ Unable to complete reqest.")
+                                    setHKDataError = .unableToCompleteRequest
+                                    isShowingAlert = true
                                 }
                             }
                             else{
@@ -79,9 +96,11 @@ struct HealthDataListView: View {
                                     try await hkManager.getWeightDataForDifferentials()
                                     isShowingAddData = false
                                 } catch SSError.sharingDenied(let quantityType){
-                                    print("❌ Sharing denied for \(quantityType)")
+                                    setHKDataError = .sharingDenied(quantityType: quantityType)
+                                    isShowingAlert = true
                                 } catch {
-                                    print("❌ Unable to complete reqest.")
+                                    setHKDataError = .unableToCompleteRequest
+                                    isShowingAlert = true
                                 }
                             }
                         }

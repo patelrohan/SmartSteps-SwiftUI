@@ -23,6 +23,8 @@ struct DashboardView: View {
 
     @State private var isShowingPermissionScreen = false
     @State private var selectedStat: HealthMetricContext = .steps
+    @State private var isShowingAlert = false
+    @State private var getHKDataError: SSError = .unableToCompleteRequest
 
     var isSteps: Bool { selectedStat == .steps }
 
@@ -54,20 +56,21 @@ struct DashboardView: View {
                     try await hkManager.getStepCount()
                     try await hkManager.getWeightData()
                     try await hkManager.getWeightDataForDifferentials()
-                } catch SSError.authNotDetermined {
-                    isShowingPermissionScreen = true
-                } catch SSError.noData {
-                    print("📀 No Data Found")
-                } catch SSError.sharingDenied(let quantityType) {
-                    print("❌ Sharing denied for \(quantityType)")
-                } catch {
-                    print("❌ Failed to load data!")
                 }
-
+                catch SSError.authNotDetermined {
+                    isShowingPermissionScreen = true
+                }
+                catch SSError.noData {
+                    getHKDataError = .noData
+                    isShowingAlert = true
+                }
+                catch {
+                    getHKDataError = .unableToCompleteRequest
+                    isShowingAlert = true
+                }
                 #if DEBUG
                 //await hkManager.addMockData()
                 #endif
-                //TODO: alertview popup
             }
             .navigationTitle("Dashboard")
             .navigationDestination(for: HealthMetricContext.self) { metric in
@@ -77,6 +80,11 @@ struct DashboardView: View {
                 //TODO: Fetch health data on dismiss
             } content: {
                 HealthKitPermissionView()
+            }
+            .alert(isPresented: $isShowingAlert, error: getHKDataError) {_ in 
+
+            } message: { error in
+                Text(error.failureReason)
             }
         }
         .tint(isSteps ? .mint : .indigo)
