@@ -60,15 +60,29 @@ struct HealthDataListView: View {
                     Button("Add Data") {
                         Task{
                             if metric == .steps{
-                                await hkManager.addStepsData(for: addDataDate, value: Double(valueToAdd)!)
-                                await hkManager.getStepCount()
-                                isShowingAddData = false
+                                do {
+                                    //TODO: sanitize invalid input
+                                    try await hkManager.addStepsData(for: addDataDate, value: Double(valueToAdd)!)
+                                    try await hkManager.getStepCount()
+                                    isShowingAddData = false
+                                } catch SSError.sharingDenied(let quantityType){
+                                    print("❌ Sharing denied for \(quantityType)")
+                                } catch {
+                                    print("❌ Unable to complete reqest.")
+                                }
                             }
                             else{
-                                await hkManager.addWeightData(for: addDataDate, value: Double(valueToAdd)!)
-                                await hkManager.getWeightData()
-                                await hkManager.getWeightDataForDifferentials()
-                                isShowingAddData = false
+                                do{
+                                    //TODO: sanitize invalid input
+                                    try await hkManager.addWeightData(for: addDataDate, value: Double(valueToAdd)!)
+                                    try await hkManager.getWeightData()
+                                    try await hkManager.getWeightDataForDifferentials()
+                                    isShowingAddData = false
+                                } catch SSError.sharingDenied(let quantityType){
+                                    print("❌ Sharing denied for \(quantityType)")
+                                } catch {
+                                    print("❌ Unable to complete reqest.")
+                                }
                             }
                         }
                     }

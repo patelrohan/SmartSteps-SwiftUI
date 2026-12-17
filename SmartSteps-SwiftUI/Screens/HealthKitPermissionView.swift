@@ -15,8 +15,6 @@ struct HealthKitPermissionView: View {
 
     @State private var isShowingHealthKitPermission = false
 
-    @Binding var hasSeenHealthKitPermissionView: Bool
-
     var description = "This app displays your steps count and weight in interactive charts. \n\nYou can also add these data to Apple Health app from this app. Your data is private and secure."
 
     var body: some View {
@@ -45,9 +43,6 @@ struct HealthKitPermissionView: View {
             .tint(.pink)
         }
         .interactiveDismissDisabled()
-        .onAppear(perform: {
-            hasSeenHealthKitPermissionView = true
-        })
         .healthDataAccessRequest(store: hkManager.store,
                                  shareTypes: hkManager.healthDataTypes,
                                  readTypes: hkManager.healthDataTypes,
@@ -64,6 +59,6 @@ struct HealthKitPermissionView: View {
 }
 
 #Preview {
-    HealthKitPermissionView(hasSeenHealthKitPermissionView: .constant(true))
+    HealthKitPermissionView()
         .environment(HealthKitManager())
 }

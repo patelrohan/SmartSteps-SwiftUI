@@ -19,8 +19,6 @@ enum HealthMetricContext: CaseIterable, Identifiable {
 
 struct DashboardView: View {
 
-    @AppStorage("hasSeenPermissionScreen") private var hasSeenPermissionScreen = false
-
     @Environment(HealthKitManager.self) private var hkManager
 
     @State private var isShowingPermissionScreen = false
@@ -52,13 +50,24 @@ struct DashboardView: View {
             }
             .padding()
             .task {
-                await hkManager.getStepCount()
-                await hkManager.getWeightData()
-                await hkManager.getWeightDataForDifferentials()
+                do{
+                    try await hkManager.getStepCount()
+                    try await hkManager.getWeightData()
+                    try await hkManager.getWeightDataForDifferentials()
+                } catch SSError.authNotDetermined {
+                    isShowingPermissionScreen = true
+                } catch SSError.noData {
+                    print("📀 No Data Found")
+                } catch SSError.sharingDenied(let quantityType) {
+                    print("❌ Sharing denied for \(quantityType)")
+                } catch {
+                    print("❌ Failed to load data!")
+                }
+
                 #if DEBUG
-                // await hkManager.addMockData()
+                //await hkManager.addMockData()
                 #endif
-                isShowingPermissionScreen = !hasSeenPermissionScreen
+                //TODO: alertview popup
             }
             .navigationTitle("Dashboard")
             .navigationDestination(for: HealthMetricContext.self) { metric in
@@ -67,7 +76,7 @@ struct DashboardView: View {
             .sheet(isPresented: $isShowingPermissionScreen) {
                 //TODO: Fetch health data on dismiss
             } content: {
-                HealthKitPermissionView(hasSeenHealthKitPermissionView: $hasSeenPermissionScreen)
+                HealthKitPermissionView()
             }
         }
         .tint(isSteps ? .mint : .indigo)
