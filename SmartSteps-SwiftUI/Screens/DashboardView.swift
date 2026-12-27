@@ -43,9 +43,9 @@ struct DashboardView: View {
                     switch selectedStat {
                     case .steps:
                         StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
-                        StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
+                        StepPieChart(stepData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
                     case .weight:
-                        WeightLineChart(selectedStat: selectedStat, chartData: hkManager.weightData)
+                        WeightLineChart(selectedStat: selectedStat, weightData: hkManager.weightData)
                         WeightDiffBarChart(weightDiffData: ChartMath.avgDailyWeightDiff(for: hkManager.weightDataForDifferentials))
                     }
                 }

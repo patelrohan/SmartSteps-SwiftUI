@@ -30,34 +30,40 @@ struct WeightDiffBarChart: View {
                     .foregroundStyle(.indigo)
 
                 Text("Per Weekday (Last 28 Days)")
+                    .font(.caption)
             }
 
-            Chart{
-                if let selectedData {
-                    RuleMark(x: .value("Selected Day", selectedData.date, unit: .day))
-                        .foregroundStyle(Color.secondary.opacity(0.3))
-                        .offset(y: -10)
-                        .annotation(position: .top,
-                                    spacing: 0,
-                                    overflowResolution: .init(x: .fit(to: .chart),
-                                                              y: .disabled)) {
-                            annotationView
-                        }
-                }
-
-                ForEach(weightDiffData) { weightDiff in
-                    BarMark(x: .value("Day", weightDiff.date, unit: .day),
-                            y: .value("Weight", weightDiff.value))
-                    .foregroundStyle(weightDiff.value >= 0 ? Color.indigo : Color.mint)
-                    .opacity((rawSelectedDate == nil || weightDiff.date == selectedData?.date) ? 1 : 0.3)
-                }
-
+            if weightDiffData.isEmpty{
+                EmptyChartView(systemImageName: "chart.bar", title: "No Data", description: "There is no weight data from the Health App.")
             }
-            .frame(height: 150)
-            .chartXSelection(value: $rawSelectedDate.animation(.easeInOut))
-            .chartXAxis{
-                AxisMarks(values: .stride(by: .day)) {
-                    AxisValueLabel(format: .dateTime.weekday(), centered: true)
+            else{
+                Chart{
+                    if let selectedData {
+                        RuleMark(x: .value("Selected Day", selectedData.date, unit: .day))
+                            .foregroundStyle(Color.secondary.opacity(0.3))
+                            .offset(y: -10)
+                            .annotation(position: .top,
+                                        spacing: 0,
+                                        overflowResolution: .init(x: .fit(to: .chart),
+                                                                  y: .disabled)) {
+                                annotationView
+                            }
+                    }
+
+                    ForEach(weightDiffData) { weightDiff in
+                        BarMark(x: .value("Day", weightDiff.date, unit: .day),
+                                y: .value("Weight", weightDiff.value))
+                        .foregroundStyle(weightDiff.value >= 0 ? Color.indigo : Color.mint)
+                        .opacity((rawSelectedDate == nil || weightDiff.date == selectedData?.date) ? 1 : 0.3)
+                    }
+
+                }
+                .frame(height: 150)
+                .chartXSelection(value: $rawSelectedDate.animation(.easeInOut))
+                .chartXAxis{
+                    AxisMarks(values: .stride(by: .day)) {
+                        AxisValueLabel(format: .dateTime.weekday(), centered: true)
+                    }
                 }
             }
         }
