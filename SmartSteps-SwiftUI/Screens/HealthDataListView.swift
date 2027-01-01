@@ -54,30 +54,37 @@ struct HealthDataListView: View {
                         .multilineTextAlignment(.trailing)
                         .frame(width: 160)
                         .keyboardType(metric == .steps ? .numberPad : .decimalPad)
+                        .onChange(of: valueToAdd) { _, newValue in
+                            valueToAdd = sanitize(newValue)
+                        }
                 }
             }
             .navigationTitle(metric.title)
             .alert(isPresented: $isShowingAlert, error: setHKDataError) { setError in
                 switch setError {
-                case .authNotDetermined, .noData, .unableToCompleteRequest:
+                case .invalidTextInputValue, .authNotDetermined, .noData, .unableToCompleteRequest:
                     EmptyView()
-                case .sharingDenied(let quantityType):
+                case .sharingDenied(_):
                     Button("Settings") {
                         UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
                     }
                     Button("Cancel", role: .cancel) {}
                 }
             } message: { setError in
-                Text(setHKDataError.failureReason)
+                Text(setError.failureReason)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add Data") {
+                        guard let value = Double(valueToAdd) else {
+                            setHKDataError = .invalidTextInputValue
+                            isShowingAlert = true
+                            return
+                        }
                         Task{
                             if metric == .steps{
                                 do {
-                                    //TODO: sanitize invalid input
-                                    try await hkManager.addStepsData(for: addDataDate, value: Double(valueToAdd)!)
+                                    try await hkManager.addStepsData(for: addDataDate, value: value)
                                     try await hkManager.getStepCount()
                                     isShowingAddData = false
                                 } catch SSError.sharingDenied(let quantityType){
@@ -90,8 +97,7 @@ struct HealthDataListView: View {
                             }
                             else{
                                 do{
-                                    //TODO: sanitize invalid input
-                                    try await hkManager.addWeightData(for: addDataDate, value: Double(valueToAdd)!)
+                                    try await hkManager.addWeightData(for: addDataDate, value: value)
                                     try await hkManager.getWeightData()
                                     try await hkManager.getWeightDataForDifferentials()
                                     isShowingAddData = false
@@ -114,6 +120,24 @@ struct HealthDataListView: View {
                 }
             }
         }
+    }
+
+    /// Strips anything but digits, plus one decimal point for weight.
+    private func sanitize(_ text: String) -> String {
+        let allowsDecimal = metric != .steps
+        var hasDecimal = false
+        var result = ""
+
+        // Some locales show a comma on the decimal pad, so treat it as a decimal point
+        for character in text.replacingOccurrences(of: ",", with: ".") {
+            if character.isASCII && character.isNumber {
+                result.append(character)
+            } else if character == "." && allowsDecimal && !hasDecimal {
+                hasDecimal = true
+                result.append(character)
+            }
+        }
+        return result
     }
 }
 
