@@ -8,6 +8,44 @@
 import Foundation
 import HealthKit
 
+enum SSError: LocalizedError {
+    case authNotDetermined
+    case sharingDenied(quantityType: String)
+    case noData
+    case unableToCompleteRequest
+    case invalidTextInputValue
+
+    var errorDescription: String? {
+        switch self {
+        case .authNotDetermined:
+            "Need Access to Health Data"
+        case .sharingDenied:
+            "No Write Access"
+        case .noData:
+            "No Data"
+        case .unableToCompleteRequest:
+            "Unable to Complete Request"
+        case .invalidTextInputValue:
+            "Invalid Text Input"
+        }
+    }
+
+    var failureReason: String {
+        switch self {
+        case .authNotDetermined:
+            "You have not given access to your Health Data. Please go to Settings > Health > Data Access & Devices."
+        case .sharingDenied(let quantityType):
+            "You have denied access to upload your \(quantityType) data.\n\nYou can change this in Settings > Health > Data Access & Devices."
+        case .noData:
+            "There is no data for this Health statistic."
+        case .unableToCompleteRequest:
+            "We are unable to complete your request at this time.\n\nPlease try again later or contact support."
+        case .invalidTextInputValue:
+            "Must be a numeric value with a maximum of one decimal place."
+        }
+    }
+}
+
 @Observable class HealthKitManager {
 
     let store = HKHealthStore()
@@ -17,7 +55,11 @@ import HealthKit
     var weightData: [HealthMetric] = []
     var weightDataForDifferentials: [HealthMetric] = []
 
-    func getStepCount() async {
+    func getStepCount() async throws{
+
+        guard store.authorizationStatus(for: HKQuantityType(.stepCount)) != .notDetermined else {
+            throw SSError.authNotDetermined
+        }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         let endDate = calendar.date(byAdding: .day, value: 1, to: today)!
@@ -35,8 +77,10 @@ import HealthKit
                 let steps = stepStatistic.sumQuantity()?.doubleValue(for: .count()) ?? 0
                 return HealthMetric(date: stepStatistic.startDate, value: steps)
             })
-        } catch{
-
+        } catch HKError.errorNoData {
+            throw SSError.noData
+        } catch {
+            throw SSError.unableToCompleteRequest
         }
 
         //simplified alternate version of map iteration
@@ -49,7 +93,11 @@ import HealthKit
         stepData = result */
     }
 
-    func getWeightData() async {
+    func getWeightData() async throws {
+
+        guard store.authorizationStatus(for: HKQuantityType(.bodyMass)) != .notDetermined else {
+            throw SSError.authNotDetermined
+        }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         let endDate = calendar.date(byAdding: .day, value: 1, to: today)!
@@ -69,12 +117,18 @@ import HealthKit
                 let weight = weightStatistic.mostRecentQuantity()?.doubleValue(for: .pound()) ?? 0
                 return HealthMetric(date: weightStatistic.startDate, value: weight)
             })
-        } catch{
-
+        } catch HKError.errorNoData {
+            throw SSError.noData
+        } catch {
+            throw SSError.unableToCompleteRequest
         }
     }
 
-    func getWeightDataForDifferentials() async {
+    func getWeightDataForDifferentials() async throws {
+
+        guard store.authorizationStatus(for: HKQuantityType(.bodyMass)) != .notDetermined else {
+            throw SSError.authNotDetermined
+        }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         let endDate = calendar.date(byAdding: .day, value: 1, to: today)!
@@ -94,24 +148,58 @@ import HealthKit
                 let weight = weightStatistic.mostRecentQuantity()?.doubleValue(for: .pound()) ?? 0
                 return HealthMetric(date: weightStatistic.startDate, value: weight)
             })
-        } catch{
-
+        } catch HKError.errorNoData {
+            throw SSError.noData
+        } catch {
+            throw SSError.unableToCompleteRequest
         }
     }
 
-    func addStepsData(for date: Date, value: Double) async{
+    func addStepsData(for date: Date, value: Double) async throws {
+        let status = store.authorizationStatus(for: HKQuantityType(.stepCount))
+        switch status {
+            case .notDetermined:
+                throw SSError.authNotDetermined
+            case .sharingDenied:
+                throw SSError.sharingDenied(quantityType: "steps count")
+            case .sharingAuthorized:
+                break
+            @unknown default:
+                break
+        }
         let stepQuantity = HKQuantity(unit: .count(), doubleValue: value)
         let stepSample = HKQuantitySample(type: HKQuantityType(.stepCount), quantity: stepQuantity, start: date, end: date)
-
-        try! await store.save(stepSample)
+        do{
+            try await store.save(stepSample)
+        } catch {
+            throw SSError.unableToCompleteRequest
+        }
     }
 
 
-    func addWeightData(for date: Date, value: Double) async{
+    func addWeightData(for date: Date, value: Double) async throws {
+
+        let status = store.authorizationStatus(for: HKQuantityType(.bodyMass))
+
+        switch status {
+        case .notDetermined:
+            throw SSError.authNotDetermined
+        case .sharingDenied:
+            throw SSError.sharingDenied(quantityType: "weight data")
+        case .sharingAuthorized:
+            break
+        @unknown default:
+            break
+        }
+
         let weightQuantity = HKQuantity(unit: .pound(), doubleValue: value)
         let weightSample = HKQuantitySample(type: HKQuantityType(.bodyMass), quantity: weightQuantity, start: date, end: date)
 
-        try! await store.save(weightSample)
+        do{
+            try await store.save(weightSample)
+        } catch {
+            throw SSError.unableToCompleteRequest
+        }
     }
 
 #if DEBUG

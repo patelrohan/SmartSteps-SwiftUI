@@ -19,12 +19,12 @@ enum HealthMetricContext: CaseIterable, Identifiable {
 
 struct DashboardView: View {
 
-    @AppStorage("hasSeenPermissionScreen") private var hasSeenPermissionScreen = false
-
     @Environment(HealthKitManager.self) private var hkManager
 
     @State private var isShowingPermissionScreen = false
     @State private var selectedStat: HealthMetricContext = .steps
+    @State private var isShowingAlert = false
+    @State private var getHKDataError: SSError = .unableToCompleteRequest
 
     var isSteps: Bool { selectedStat == .steps }
 
@@ -43,22 +43,34 @@ struct DashboardView: View {
                     switch selectedStat {
                     case .steps:
                         StepBarChart(selectedStat: selectedStat, stepData: hkManager.stepData)
-                        StepPieChart(chartData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
+                        StepPieChart(stepData: ChartMath.avgWeekdayStepsCount(for: hkManager.stepData))
                     case .weight:
-                        WeightLineChart(selectedStat: selectedStat, chartData: hkManager.weightData)
+                        WeightLineChart(selectedStat: selectedStat, weightData: hkManager.weightData)
                         WeightDiffBarChart(weightDiffData: ChartMath.avgDailyWeightDiff(for: hkManager.weightDataForDifferentials))
                     }
                 }
             }
             .padding()
             .task {
-                await hkManager.getStepCount()
-                await hkManager.getWeightData()
-                await hkManager.getWeightDataForDifferentials()
+                do{
+                    try await hkManager.getStepCount()
+                    try await hkManager.getWeightData()
+                    try await hkManager.getWeightDataForDifferentials()
+                }
+                catch SSError.authNotDetermined {
+                    isShowingPermissionScreen = true
+                }
+                catch SSError.noData {
+                    getHKDataError = .noData
+                    isShowingAlert = true
+                }
+                catch {
+                    getHKDataError = .unableToCompleteRequest
+                    isShowingAlert = true
+                }
                 #if DEBUG
-                // await hkManager.addMockData()
+                //await hkManager.addMockData()
                 #endif
-                isShowingPermissionScreen = !hasSeenPermissionScreen
             }
             .navigationTitle("Dashboard")
             .navigationDestination(for: HealthMetricContext.self) { metric in
@@ -67,7 +79,12 @@ struct DashboardView: View {
             .sheet(isPresented: $isShowingPermissionScreen) {
                 //TODO: Fetch health data on dismiss
             } content: {
-                HealthKitPermissionView(hasSeenHealthKitPermissionView: $hasSeenPermissionScreen)
+                HealthKitPermissionView()
+            }
+            .alert(isPresented: $isShowingAlert, error: getHKDataError) {_ in 
+
+            } message: { error in
+                Text(error.failureReason)
             }
         }
         .tint(isSteps ? .mint : .indigo)

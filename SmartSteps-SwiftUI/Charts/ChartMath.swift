@@ -28,8 +28,8 @@ struct ChartMath{
 
     static func avgDailyWeightDiff(for unsortedWeights: [HealthMetric]) -> [WeekdayChartData] {
 
-        // Fewer than 2 weights means there are no differences to calculate
-        // (also prevents the invalid 1..<0 range below when the data hasn't loaded yet)
+        /* Fewer than 2 weights means there are no differences to calculate
+          (also prevents the invalid 1..<0 range below when the data hasn't loaded yet)*/
         guard unsortedWeights.count > 1 else { return [] }
 
         // Oldest first, so "weights[i] - weights[i-1]" is always "newer minus older",

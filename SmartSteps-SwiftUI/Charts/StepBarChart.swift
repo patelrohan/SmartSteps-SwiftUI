@@ -11,6 +11,7 @@ import Charts
 struct StepBarChart: View {
 
     @State private var rawSelectedDate: Date?
+    @State private var selectedDay: Date?
 
     var selectedStat: HealthMetricContext
     var stepData: [HealthMetric]
@@ -48,52 +49,63 @@ struct StepBarChart: View {
             .foregroundStyle(.secondary)
             .padding(.bottom, 12)
 
-            Chart{
-                if let selectedHealthMetric {
-                    RuleMark(x: .value("Selected Metric", selectedHealthMetric.date))
-                        .offset(y: -10)
-                        .foregroundStyle(Color.secondary.opacity(0.3))
-                        .annotation(position: .top,
-                                    spacing: 0,
-                                    overflowResolution: .init(x: .fit(to: .chart),
-                                                              y: .disabled)) {
-                            annotationView
-                        }
-                }
-
-                RuleMark(y: .value("Avg", avgStepCount))
-                    .foregroundStyle(.gray)
-                    .lineStyle(.init(lineWidth: 1, dash: [7]))
-
-                ForEach(stepData) { steps in
-                    BarMark(
-                        x: .value("Date", steps.date),
-                        y: .value("Steps",steps.value)
-                    )
-                    .opacity( (rawSelectedDate == nil || steps.date == selectedHealthMetric?.date) ? 1 : 0.3)
-                }
+            if stepData.isEmpty{
+                EmptyChartView(systemImageName: "chart.bar", title: "No Data", description: "There is no step count data from the Health App.")
             }
-            .frame(height:150)
+            else{
+                Chart{
+                    if let selectedHealthMetric {
+                        RuleMark(x: .value("Selected Metric", selectedHealthMetric.date))
+                            .offset(y: -10)
+                            .foregroundStyle(Color.secondary.opacity(0.3))
+                            .annotation(position: .top,
+                                        spacing: 0,
+                                        overflowResolution: .init(x: .fit(to: .chart),
+                                                                  y: .disabled)) {
+                                annotationView
+                            }
+                    }
 
-            .chartXSelection(value: $rawSelectedDate.animation(.easeInOut))
+                    RuleMark(y: .value("Avg", avgStepCount))
+                        .foregroundStyle(.gray)
+                        .lineStyle(.init(lineWidth: 1, dash: [7]))
 
-            .chartXAxis {
-                AxisMarks {
-                    AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                    ForEach(stepData) { steps in
+                        BarMark(
+                            x: .value("Date", steps.date),
+                            y: .value("Steps",steps.value)
+                        )
+                        .opacity( (rawSelectedDate == nil || steps.date == selectedHealthMetric?.date) ? 1 : 0.3)
+                    }
                 }
-            }
+                .frame(height:150)
 
-            .chartYAxis {
-                AxisMarks { value in
-                    AxisGridLine()
-                        .foregroundStyle(Color.secondary.opacity(0.7))
+                .chartXSelection(value: $rawSelectedDate.animation(.easeInOut))
 
-                    AxisValueLabel((value.as(Double.self) ?? 0).formatted(.number.notation(.compactName)))
+                .chartXAxis {
+                    AxisMarks {
+                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                    }
+                }
+
+                .chartYAxis {
+                    AxisMarks { value in
+                        AxisGridLine()
+                            .foregroundStyle(Color.secondary.opacity(0.7))
+
+                        AxisValueLabel((value.as(Double.self) ?? 0).formatted(.number.notation(.compactName)))
+                    }
                 }
             }
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+        .sensoryFeedback(.selection, trigger: selectedDay)
+        .onChange(of: rawSelectedDate) { oldValue, newValue in
+            if (oldValue?.weekdayInt != newValue?.weekdayInt) {
+                selectedDay = newValue
+            }
+        }
     }
 
     var annotationView: some View {
